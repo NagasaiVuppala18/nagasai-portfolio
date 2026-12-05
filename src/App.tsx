@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { ChronoLog } from './components/ChronoLog';
@@ -263,6 +264,9 @@ export default function App() {
         externalQuery={pandaQuery}
         onClearExternalQuery={() => setPandaQuery(null)}
       />
+
+      {/* Vercel Web Analytics */}
+      <Analytics />
 
     </div>
   );
