@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Send, Terminal, Mail, Github, Linkedin, ShieldCheck, CheckCircle2, Copy, Check } from 'lucide-react';
+import { Send, Terminal, Mail, Github, Linkedin, CheckCircle2, Copy, Check, AlertTriangle } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolioData';
 import { soundFx } from '../utils/audioFx';
 
@@ -11,24 +11,52 @@ export const ConnectSection: React.FC = () => {
   });
   const [isTransmitting, setIsTransmitting] = useState(false);
   const [transmissionSuccess, setTransmissionSuccess] = useState(false);
+  const [transmissionError, setTransmissionError] = useState('');
   const [packetHash, setPacketHash] = useState('');
   const [copiedEmail, setCopiedEmail] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.callsign || !formData.email || !formData.directive) return;
 
     soundFx.playTelemetry();
     setIsTransmitting(true);
+    setTransmissionError('');
 
-    // Simulate futuristic cryptographic transmission
-    setTimeout(() => {
-      const generatedHash = `0x${Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`;
-      setPacketHash(generatedHash);
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          access_key: '8273d8d3-f7c9-4404-8170-211e1d8c6443',
+          subject: `Portfolio Directive from ${formData.callsign}`,
+          from_name: formData.callsign,
+          name: formData.callsign,
+          email: formData.email,
+          message: formData.directive
+        })
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        const generatedHash = `0x${Array.from({ length: 16 }, () =>
+          Math.floor(Math.random() * 16).toString(16)
+        ).join('')}`;
+        setPacketHash(generatedHash);
+        setTransmissionSuccess(true);
+        soundFx.playTransmitSuccess();
+      } else {
+        setTransmissionError(result.message || 'TRANSMISSION REJECTED BY RELAY.');
+      }
+    } catch {
+      setTransmissionError('NETWORK UPLINK ERROR. PLEASE USE DIRECT EMAIL CHANNEL.');
+    } finally {
       setIsTransmitting(false);
-      setTransmissionSuccess(true);
-      soundFx.playTransmitSuccess();
-    }, 1200);
+    }
   };
 
   const handleCopyEmail = () => {
@@ -91,7 +119,7 @@ export const ConnectSection: React.FC = () => {
                   <div className="p-3 bg-slate-900/90 rounded border border-emerald-500/30 max-w-md mx-auto text-xs font-mono text-slate-300 space-y-1">
                     <div className="text-emerald-400 font-bold">TRANSMISSION PACKET DISPATCHED</div>
                     <div className="text-[11px] text-slate-400">HASH: <span className="text-cyan-300">{packetHash}</span></div>
-                    <div className="text-[10px] text-slate-500">RECIPIENT: vuppalanagasai5@gmail.com</div>
+                    <div className="text-[10px] text-slate-500">RECIPIENT: {PERSONAL_INFO.email}</div>
                   </div>
                   <p className="text-xs text-slate-400 max-w-sm mx-auto">
                     Nagasai has received your transmission handshake and will process your inquiry promptly.
@@ -110,6 +138,13 @@ export const ConnectSection: React.FC = () => {
               ) : (
                 /* Active Terminal Input Form */
                 <form onSubmit={handleSubmit} className="space-y-4 font-mono">
+                  {transmissionError && (
+                    <div className="p-3 rounded bg-red-950/50 border border-red-500/40 text-red-300 text-xs flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0 text-red-400" />
+                      <span>{transmissionError}</span>
+                    </div>
+                  )}
+
                   <div>
                     <label className="block text-xs text-slate-300 mb-1.5 flex justify-between">
                       <span>[Full Name / Callsign]</span>
@@ -117,6 +152,7 @@ export const ConnectSection: React.FC = () => {
                     </label>
                     <input
                       type="text"
+                      name="name"
                       required
                       placeholder="e.g. Commander Sarah Chen / CTO"
                       value={formData.callsign}
@@ -132,6 +168,7 @@ export const ConnectSection: React.FC = () => {
                     </label>
                     <input
                       type="email"
+                      name="email"
                       required
                       placeholder="e.g. contact@systems.domain"
                       value={formData.email}
@@ -146,6 +183,7 @@ export const ConnectSection: React.FC = () => {
                       <span className="text-slate-500">MESSAGE PAYLOAD</span>
                     </label>
                     <textarea
+                      name="message"
                       required
                       rows={4}
                       placeholder="Describe architectural challenges, roles, or project specifications..."
@@ -198,7 +236,9 @@ export const ConnectSection: React.FC = () => {
                   <span>{copiedEmail ? "COPIED" : "COPY ADDRESS"}</span>
                 </button>
                 <a
-                  href={`mailto:${PERSONAL_INFO.email}?subject=Collaboration%20Inquiry%20via%20Portfolio`}
+                  href={`https://mail.google.com/mail/?view=cm&fs=1&to=${PERSONAL_INFO.email}&su=Collaboration%20Inquiry%20via%20Portfolio`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-cyan-950 border border-cyan-500/40 text-xs font-mono text-cyan-300 hover:bg-cyan-900 transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5" />
